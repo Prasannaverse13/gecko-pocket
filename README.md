@@ -12,7 +12,7 @@
 
 ## Screenshots
 
-TODO add 2 to 4 phone screenshots to `docs/screens/` and link them here (scan, stocks, alerts, account).
+<img src="docs/screens/scan.png" width="220"> <img src="docs/screens/stocks.png" width="220"> <img src="docs/screens/alerts.png" width="220">
 
 ## What it does
 
@@ -45,6 +45,31 @@ The alert poller (`poll()` in `server/index.mjs`) runs every 60 seconds. CoinGec
 - **Sign in with Solana**: `src/auth.tsx` asks the server for a one time payload and the wallet signs it inside `authorize()` with `sign_in_payload`. The server verifies it (`/auth/nonce` and `/auth/verify`). Disconnect calls `deauthorize`.
 - **Swaps**: `/swap/build` builds a Jupiter transaction. `src/swap.ts` signs and sends it with `signAndSendTransactions`.
 - Token data is Solana mints and onchain pools.
+
+## Architecture
+
+```mermaid
+flowchart LR
+  P["Android phone app, Expo"] -->|"HTTPS"| SRV["Proxy server, server/index.mjs"]
+  P -->|"Sign in with Solana: /auth/nonce, /auth/verify"| SRV
+  P -->|"Mobile Wallet Adapter"| WA["Mobile Wallet Adapter wallet app"]
+  SRV -->|"scan, stocks, search, prices"| CG["CoinGecko API"]
+  SRV -->|"swap build"| J["Jupiter API"]
+  SRV -->|"poll every 60s"| CG
+  SRV -->|"push alert"| EX["Expo push service"]
+  EX --> P
+  WA -->|"sign and send"| S["Solana"]
+```
+
+## Integration details
+
+| Integration | What it does here | Where in code |
+|---|---|---|
+| CoinGecko API | Scan, search, stocks, watchlist prices and alerts. Key stays on the server | `server/index.mjs` |
+| Mobile Wallet Adapter | Sign in with Solana, sign swaps, deauthorize on disconnect | `src/auth.tsx`, `src/swap.ts` |
+| Jupiter API | Server builds the swap transaction | `server/index.mjs` (`/swap/build`) |
+| Expo notifications and push service | Price alert push messages | `src/push.ts`, `server/index.mjs` |
+| Expo Router and Secure Store | App screens and token storage on the phone | `app/`, `package.json` |
 
 ## Judging criteria map
 
