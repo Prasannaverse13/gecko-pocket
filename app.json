@@ -8,8 +8,12 @@
     "userInterfaceStyle": "dark",
     "backgroundColor": "#111111",
     "platforms": [
-      "android"
+      "android",
+      "web"
     ],
+    "web": {
+      "bundler": "metro"
+    },
     "android": {
       "package": "fun.longtail.geckopocket",
       "adaptiveIcon": {

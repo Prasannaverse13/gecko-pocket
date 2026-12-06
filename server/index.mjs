@@ -80,8 +80,11 @@ async function scan(mint) {
   const checks = []; let score = 100;
   const add = (id, label, status, detail, points = 0) => { score -= points; checks.push({ id, label, status, detail, points }); };
   if (infoR) {
-    ia.mint_authority ? add("mint", "Mint authority", "fail", "Still active. More tokens can be created.", 20) : add("mint", "Mint authority", "pass", "Revoked. Supply cannot grow.");
-    ia.freeze_authority ? add("freeze", "Freeze authority", "fail", "Still active. Your tokens can be frozen.", 15) : add("freeze", "Freeze authority", "pass", "Revoked.");
+    // CoinGecko reports these as "yes" or "no" (an address also means still active). Do not treat the string "no" as active.
+    const live = (v) => { const t = String(v ?? "").trim().toLowerCase(); return t === "" || t === "null" || t === "unknown" ? null : !["no", "false", "none", "0"].includes(t); };
+    const mintLive = live(ia.mint_authority), freezeLive = live(ia.freeze_authority);
+    mintLive === null ? add("mint", "Mint authority", "info", "Not reported by CoinGecko.") : mintLive ? add("mint", "Mint authority", "fail", "Still active. More tokens can be created.", 20) : add("mint", "Mint authority", "pass", "Revoked. Supply cannot grow.");
+    freezeLive === null ? add("freeze", "Freeze authority", "info", "Not reported by CoinGecko.") : freezeLive ? add("freeze", "Freeze authority", "fail", "Still active. Your tokens can be frozen.", 15) : add("freeze", "Freeze authority", "pass", "Revoked.");
     const hp = String(ia.is_honeypot ?? "").toLowerCase();
     if (hp && hp !== "no" && hp !== "false" && hp !== "unknown" && hp !== "null") add("honeypot", "Honeypot flag", "fail", `CoinGecko reports: ${ia.is_honeypot}.`, 45);
     const gt = num(ia.gt_score);
@@ -170,6 +173,9 @@ const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, "http://x"); const p = url.pathname; const body = req.method === "GET" || req.method === "DELETE" ? {} : await readBody(req);
   try {
     if (p === "/health") return send(res, 200, { ok: true, coingecko: plan });
+
+    // Preview only (PREVIEW_MODE=1): lets the web preview skip the phone wallet so screenshots can be taken. Off by default.
+    if (p === "/dev/token" && process.env.PREVIEW_MODE === "1") { const address = "PreviewWa11et1111111111111111111111111111111"; user(address); save(); return send(res, 200, { token: await sessions(address), address }); }
 
     // Sign in: single use nonce, wallet signs a SIWS message inside authorize(), we verify the ed25519 signature.
     if (p === "/auth/nonce") {

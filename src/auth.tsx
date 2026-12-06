@@ -2,7 +2,8 @@
 // Flow: ask the server for a single use SIWS payload, let the wallet sign it inside authorize(),
 // send the signed result to the server, keep the session token in SecureStore.
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
-import * as SecureStore from "expo-secure-store";
+import { Platform } from "react-native";
+import { getItem, setItem, delItem } from "./store";
 import { transact } from "@solana-mobile/mobile-wallet-adapter-protocol-web3js";
 import { api, setToken, setUnauthorizedHandler } from "./api";
 import { APP_IDENTITY } from "./config";
@@ -30,7 +31,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     (async () => {
       try {
-        const [s, a, m] = await Promise.all([SecureStore.getItemAsync(K.session), SecureStore.getItemAsync(K.address), SecureStore.getItemAsync(K.mwa)]);
+        const [s, a, m] = await Promise.all([getItem(K.session), getItem(K.address), getItem(K.mwa)]);
         if (s && a) { setToken(s); setSession(s); setAddress(a); setMwa(m); registerPush().catch(() => {}); }
       } finally { setReady(true); }
     })();
@@ -38,12 +39,19 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const clear = useCallback(async () => {
     setToken(null); setSession(null); setAddress(null); setMwa(null);
-    await Promise.all([K.session, K.address, K.mwa].map((k) => SecureStore.deleteItemAsync(k).catch(() => {})));
+    await Promise.all([K.session, K.address, K.mwa].map((k) => delItem(k).catch(() => {})));
   }, []);
 
   useEffect(() => { setUnauthorizedHandler(() => { clear(); }); }, [clear]);
 
   const signIn = useCallback(async () => {
+    if (Platform.OS === "web") {
+      // Web preview only. The server must run with PREVIEW_MODE=1.
+      const out = await api<{ token: string; address: string }>("/dev/token");
+      await setItem(K.session, out.token); await setItem(K.address, out.address);
+      setToken(out.token); setSession(out.token); setAddress(out.address);
+      return;
+    }
     const payload = await api<{ domain: string; uri: string; statement: string; nonce: string; issuedAt: string; expirationTime: string; version: string; chainId: string }>("/auth/nonce");
     const result = await transact(async (wallet) => {
       const auth = await wallet.authorize({
@@ -55,9 +63,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     });
     if (!result.sign_in_result) throw new Error("Your wallet did not sign the sign in message. Update the wallet app and try again.");
     const out = await api<{ token: string; address: string }>("/auth/verify", { body: { nonce: payload.nonce, signInResult: result.sign_in_result } });
-    await SecureStore.setItemAsync(K.session, out.token);
-    await SecureStore.setItemAsync(K.address, out.address);
-    await SecureStore.setItemAsync(K.mwa, result.auth_token);
+    await setItem(K.session, out.token);
+    await setItem(K.address, out.address);
+    await setItem(K.mwa, result.auth_token);
     setToken(out.token); setSession(out.token); setAddress(out.address); setMwa(result.auth_token);
     registerPush().catch(() => {});
   }, []);

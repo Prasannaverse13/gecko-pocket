@@ -14,6 +14,8 @@
 
 <img src="docs/screens/scan.png" width="220"> <img src="docs/screens/stocks.png" width="220"> <img src="docs/screens/alerts.png" width="220">
 
+Screens above come from the web preview with live CoinGecko data. Preview mode skips the wallet sign in and is off by default (`PREVIEW_MODE=1` on the server).
+
 ## What it does
 
 - **Scan**: search a Solana token or paste a mint and see price, liquidity, safety and top holders.
