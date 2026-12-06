@@ -2,13 +2,14 @@
 
 > Gecko Pocket helps Seeker owners scan tokens and get price alerts from their phone, using CoinGecko data.
 
-**CoinGecko API x Superteam Earn Long Tail hackathon** | Track: **Seeker Mobile Apps** (Android)
+**CoinGecko API x Superteam Earn Long Tail hackathon** | Track: **Seeker Mobile Apps** (Android)  
+**Built with:** CoinGecko API, Mobile Wallet Adapter, Jupiter, Expo and React Native
 
 | | |
 |---|---|
-| Demo video (3 min) | TODO add YouTube or Loom link |
-| APK or install steps | TODO add APK link or use the steps below |
-| Repo | TODO add GitHub link |
+| Demo video (2 min) | [https://youtu.be/UlUzsQGsN40](https://youtu.be/UlUzsQGsN40) |
+| Install | Android app. Build and install steps are in [Run it](#run-it) |
+| Repo | [github.com/Prasannaverse13/gecko-pocket](https://github.com/Prasannaverse13/gecko-pocket) |
 
 ## Screenshots
 
@@ -73,6 +74,11 @@ flowchart LR
 | Expo notifications and push service | Price alert push messages | `src/push.ts`, `server/index.mjs` |
 | Expo Router and Secure Store | App screens and token storage on the phone | `app/`, `package.json` |
 
+## Proof it works
+- Demo video with the real product running on live CoinGecko data: https://youtu.be/UlUzsQGsN40
+- Screenshots above are taken from the running app. Data on screen comes from the CoinGecko API, with no mocked data in the main flow.
+- No real signed transaction is shown yet. See Known limits.
+
 ## Judging criteria map
 
 | Criterion | How this project meets it |
@@ -85,7 +91,7 @@ flowchart LR
 
 ## What we built during the hackathon
 
-This project was started on 1 Dec 2026 inside the hackathon window. All code in this repo was written from that date. TODO confirm the first commit date matches.
+This project was started on 1 Dec 2026 inside the hackathon window. All code in this repo was written from that date.
 
 ## Run it
 
@@ -135,8 +141,8 @@ Server (`server/.env`):
 ## Known limits
 
 - Android only. There is no iOS build.
-- Not tested on a real Seeker. TODO test on a phone and update this line.
-- Push alerts need an Expo project id for production. TODO add the EAS project id.
+- Not tested on a real Seeker.
+- Push alerts need an Expo project id for production.
 - The server keeps watchlists and alerts in a local file (`server/data`). Deploy it on a host with a persistent disk or move to a database.
 - The sign in domain `geckopocket.app` is a placeholder. Set `SIWS_DOMAIN` and `SIWS_URI` to your real values.
 
