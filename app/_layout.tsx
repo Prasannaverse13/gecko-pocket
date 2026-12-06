@@ -24,6 +24,7 @@ function Gate() {
     <Stack screenOptions={{ headerShown: false, animation: "fade_from_bottom", contentStyle: { backgroundColor: C.canvas } }}>
       <Stack.Screen name="signin" options={{ animation: "fade" }} />
       <Stack.Screen name="(tabs)" options={{ animation: "fade" }} />
+      <Stack.Screen name="qr" options={{ presentation: "fullScreenModal", animation: "slide_from_bottom" }} />
     </Stack>
   );
 }

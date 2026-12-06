@@ -15,8 +15,8 @@ try { for (const l of fs.readFileSync(path.join(__dir, ".env"), "utf8").split("\
 const PORT = Number(process.env.PORT || 8787);
 const SECRET = new TextEncoder().encode(process.env.SESSION_SECRET || "dev-only-change-me-dev-only-change-me");
 if (!process.env.SESSION_SECRET) console.warn("SESSION_SECRET is not set. Using an insecure dev secret.");
-const DOMAIN = process.env.SIWS_DOMAIN || "geckopocket.app";
-const URI = process.env.SIWS_URI || "https://geckopocket.app";
+const DOMAIN = process.env.SIWS_DOMAIN || "gecko-pocket-api.onrender.com";
+const URI = process.env.SIWS_URI || "https://gecko-pocket-api.onrender.com";
 const SOL = "So11111111111111111111111111111111111111112";
 const NATIVE = "11111111111111111111111111111111";
 
@@ -35,7 +35,7 @@ async function cg(p, params = {}, ttl = 30) {
   if (hit && Date.now() - hit.at < ttl * 1000) return hit.data;
   let res;
   try { res = await fetch(CG.base + url, { headers: { accept: "application/json", ...CG.h } }); } catch { throw new Error("Could not reach the CoinGecko API."); }
-  if (!res.ok) throw new Error(`CoinGecko API ${res.status} for ${p}`);
+  if (!res.ok) { const e = new Error(`CoinGecko API ${res.status} for ${p}`); e.status = res.status; throw e; }
   const data = await res.json();
   cache.set(url, { at: Date.now(), data });
   if (cache.size > 600) cache.delete(cache.keys().next().value);
@@ -68,12 +68,13 @@ async function search(query) {
 
 // ---------- Rug scan (Gecko Pocket's own score, not a CoinGecko metric) ----------
 async function scan(mint) {
-  const gaps = [];
+  const gaps = []; let notFound = 0;
   const [infoR, mktR, holdR] = await Promise.all([
-    cg(`/onchain/networks/solana/tokens/${mint}/info`, {}, 300).catch((e) => (gaps.push(e.message), null)),
-    cg(`/onchain/networks/solana/tokens/${mint}`, { include: "top_pools" }, 30).catch((e) => (gaps.push(e.message), null)),
+    cg(`/onchain/networks/solana/tokens/${mint}/info`, {}, 300).catch((e) => (e.status === 404 && notFound++, gaps.push(e.message), null)),
+    cg(`/onchain/networks/solana/tokens/${mint}`, { include: "top_pools" }, 30).catch((e) => (e.status === 404 && notFound++, gaps.push(e.message), null)),
     cg(`/onchain/networks/solana/tokens/${mint}/top_holders`, { holders: 10 }, 300).catch(() => null),
   ]);
+  if (!infoR && !mktR && notFound) throw new Error("CoinGecko has no token with this address. If you scanned a wallet address, scan a token mint instead.");
   if (!infoR && !mktR) throw new Error(gaps[0] || "CoinGecko has no data for this token.");
   const ia = infoR?.data?.attributes || {}, ma = mktR?.data?.attributes || {};
   const pool = (mktR?.included || []).find((x) => x.type === "pool")?.attributes;

@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { ScrollView, View } from "react-native";
+import { useLocalSearchParams, useRouter } from "expo-router";
 import * as SecureStore from "expo-secure-store";
 import { Ionicons } from "@expo/vector-icons";
 import { api } from "../../src/api";
@@ -22,6 +23,8 @@ const RECENT_KEY = "gp.recent";
 
 export default function Scan() {
   const { mwaAuthToken } = useAuth();
+  const router = useRouter();
+  const params = useLocalSearchParams<{ mint?: string; t?: string }>();
   const ins = useSafeAreaInsets();
   const pad = useBottomPad();
   const [r, setR] = useState<Report | null>(null);
@@ -44,6 +47,9 @@ export default function Scan() {
     } catch (e: any) { setErr(e.message); } finally { setBusy(false); }
   }, [recent]);
 
+  // Opened from the QR camera screen with ?mint=<address>.
+  useEffect(() => { if (params.mint) scan({ mint: String(params.mint) }); }, [params.mint, params.t]); // eslint-disable-line react-hooks/exhaustive-deps
+
   async function buy(sol: number) {
     if (!r) return;
     setBuying(true); setErr(""); setDone("");
@@ -62,6 +68,7 @@ export default function Scan() {
         <View style={{ flex: 1 }}><Txt size={28} weight="b" style={{ lineHeight: 32 }}>Check before you buy.</Txt></View>
       </View>
       <TokenSearch onPick={scan} placeholder="Token name, symbol or mint" />
+      <Btn label="Scan a QR code" kind="ghost" small onPress={() => router.push("/qr")} />
       {recent.length > 0 && !r && !busy ? (
         <View style={{ gap: 8 }}>
           <Txt size={14} weight="s" color={C.support}>Recent scans</Txt>

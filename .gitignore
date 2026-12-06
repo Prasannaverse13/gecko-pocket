@@ -6,3 +6,14 @@ ios
 .env
 server/data
 server/.env
+web-build/
+expo-env.d.ts
+.kotlin/
+*.jks
+*.p8
+*.p12
+*.key
+*.mobileprovision
+*.pem
+.env*.local
+*.tsbuildinfo
