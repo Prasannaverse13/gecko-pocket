@@ -1,0 +1,8 @@
+{
+  "name": "gecko-pocket-server",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": { "start": "node index.mjs" },
+  "dependencies": { "bs58": "^6.0.0", "jose": "^6.1.0", "tweetnacl": "^1.0.3" }
+}
